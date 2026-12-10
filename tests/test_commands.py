@@ -204,13 +204,13 @@ def test_ports_scratch_clipboard_and_opener(tmp_path: Path) -> None:
     )
     assert r_p.returncode != 0
 
-    # c / p prefer wl-copy / wl-paste when WAYLAND_DISPLAY is set
+    # Exercise the Wayland fallback without using the macOS clipboard.
     _write_exec(bin_dir / "wl-copy", f'#!/bin/sh\ncat > "{tmp_path / "clip.txt"}"\n')
     _write_exec(bin_dir / "wl-paste", f'#!/bin/sh\ncat "{tmp_path / "clip.txt"}"\n')
     wl_env = {
         "HOME": str(tmp_path),
         "WAYLAND_DISPLAY": "wayland-1",
-        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "PATH": f"{bin_dir}:/bin",
     }
     assert (
         subprocess.run(

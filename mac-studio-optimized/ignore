@@ -1,0 +1,11 @@
+# Global ignore rules for ripgrep (rg), fd, and coding agents
+.git/
+.DS_Store
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.rumdl_cache/
+__pycache__/
+node_modules/
+.venv/

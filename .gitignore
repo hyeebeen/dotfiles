@@ -15,6 +15,9 @@ __pycache__/
 # Local output of mise run generate
 /generated/
 
+# Confirmed workstation aliases are host-local.
+/hosts.fleet.local.conf
+
 # Amp portal metadata is local to each orb
 /.amp/portals/*
 

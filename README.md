@@ -25,6 +25,22 @@ Every mutating task previews by default and writes only with `--apply`; pass tas
 - `rollout` checks `hetzner-hio1-ccx23`, `hetzner-hel1-ex63`, `mac-mini`, and `ser9pro` (`audit-only`) in parallel; pass `--host <alias>` (repeatable) to filter. With `--apply`, it runs `git pull --ff-only`, `mise exec -- uv sync --locked`, `mise run generate -- --offline --apply` (skipped on `audit-only` hosts), `prek install`, `check`, `verify`, and `diff`.
 - Baseline updates are single-writer: advance in one checkout, verify and commit, then pull on other hosts and run `mise run update -- --apply`.
 
+## Personal fork rollout
+
+Use [rollout-fleet.sh](rollout-fleet.sh) for the personal fork. The upstream `mise run rollout` uses a built-in `mac-mini` alias. Check the alias in your local SSH config before using that command.
+
+Copy [hosts.fleet.conf](hosts.fleet.conf) to the ignored `hosts.fleet.local.conf` and enable only confirmed aliases. Each target needs a direct SSH alias with a verified host key and a clean `main` checkout of `hyeebeen/dotfiles`. Justin's Mac mini is excluded. The scripts reject any alias or resolved hostname containing `justin`, case-insensitively.
+
+```bash
+./rollout-fleet.sh
+./rollout-fleet.sh --host=your-macbook-pro --apply
+./rollout-fleet.sh --host=your-macbook-pro --with-sudo-services --apply
+```
+
+Preview checks the local allowlist without connecting. Apply fast-forwards each selected checkout and runs [apply-mac-studio-optimizations.sh](apply-mac-studio-optimizations.sh). Linux adds the Git include, ignore rules and shell PATH setup. macOS also handles Ghostty and session health. The optional `--with-sudo-services` flag enables maxfiles, network tuning and the watchdog on macOS. Changed user configuration files are backed up under `~/.config/dotfiles-opt-backups/`.
+
+[setup-mac-studio-rex.sh](setup-mac-studio-rex.sh) previews or explicitly applies the Rex overlay separately. Its agent launchers support Antigravity, Claude Code, Codex and Amp. The overlay leaves SSH reconnection to the operator.
+
 ## Start
 
 Git and mise are the only bootstrap requirements. Bootstrap a managed host with:

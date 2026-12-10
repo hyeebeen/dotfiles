@@ -172,12 +172,10 @@ def shell_dialect(path: Path, first_two_lines: str) -> str | None:
         return "zsh"
     if suffix == ".bash" or path.name in {".bashrc", ".bash_profile"}:
         return "bash"
-    if suffix == ".sh":
-        return "sh"
     lines = first_two_lines.splitlines()
     first = lines[0] if lines else ""
     if not first.startswith("#!"):
-        return None
+        return "sh" if suffix == ".sh" else None
     if len(lines) >= 2 and lines[1].lstrip().startswith(('""":', "''':")):
         return None
     if "python" in first or "uv " in first:
