@@ -18,6 +18,9 @@ __pycache__/
 # Confirmed workstation aliases are host-local.
 /hosts.fleet.local.conf
 
+# Host-local Rex overrides and mesh peer definitions (rex.host).
+/rex-optimized/rex/local.lua
+
 # Amp portal metadata is local to each orb
 /.amp/portals/*
 
