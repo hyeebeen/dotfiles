@@ -28,18 +28,34 @@ maxfiles="$repo_dir/services/macos-maxfiles/macos-maxfiles"
 net_tuning="$repo_dir/services/macos-net-tuning/macos-net-tuning"
 watchdog="$repo_dir/services/cursoruiviewservice-watchdog/cursoruiviewservice-watchdog"
 
+nmbclusters=$(/usr/sbin/sysctl -n kern.ipc.nmbclusters 2>/dev/null || echo 0)
+supports_net_tuning=false
+if [[ "$nmbclusters" =~ ^[0-9]+$ ]] && (( nmbclusters >= 262144 )); then
+  supports_net_tuning=true
+fi
+
 if ! "$apply"; then
   "$maxfiles" install
-  "$net_tuning" install
+  if "$supports_net_tuning"; then
+    "$net_tuning" install
+  else
+    printf '跳过 macos-net-tuning：当前主机 kern.ipc.nmbclusters=%s (< 262144)，内核不支持 32 MiB maxsockbuf。\n' "$nmbclusters"
+  fi
   "$watchdog" install --auto-recycle
   exit 0
 fi
 
 sudo -v
 "$maxfiles" install --apply
-"$net_tuning" install --apply
+if "$supports_net_tuning"; then
+  "$net_tuning" install --apply
+else
+  printf '跳过 macos-net-tuning：当前主机 kern.ipc.nmbclusters=%s (< 262144)，内核不支持 32 MiB maxsockbuf。\n' "$nmbclusters"
+fi
 "$watchdog" install --auto-recycle --apply
 
 /usr/local/bin/macos-maxfiles status --json
-/usr/local/bin/macos-net-tuning status --json
+if "$supports_net_tuning"; then
+  /usr/local/bin/macos-net-tuning status --json
+fi
 "$HOME/.local/bin/cursoruiviewservice-watchdog" status --json
