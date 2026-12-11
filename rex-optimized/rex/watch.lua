@@ -76,12 +76,36 @@ end
 
 claim_pid_file()
 
-local function detect_hostname()
-  local r = rex.exec({ "hostname", "-s" }, { timeout = 2 })
+local function detect_host_tag()
+  local override = os.getenv("REX_HOST_TAG")
+  if type(override) == "string" and override ~= "" then
+    return override
+  end
+  local raw
+  local r = rex.exec({ "/usr/sbin/scutil", "--get", "LocalHostName" }, { timeout = 2 })
   if r and r.ok and r.stdout then
-    local name = r.stdout:gsub("%s+", "")
-    if name ~= "" then
-      return name
+    raw = r.stdout:gsub("%s+", "")
+  end
+  if not raw or raw == "" then
+    local h = rex.exec({ "hostname", "-s" }, { timeout = 2 })
+    if h and h.ok and h.stdout then
+      raw = h.stdout:gsub("%s+", "")
+    end
+  end
+  if type(raw) == "string" and raw ~= "" then
+    local lower = raw:lower()
+    if lower:find("studio", 1, true) then
+      return "studio"
+    end
+    if (lower:find("mac-mini", 1, true) or lower:find("macmini", 1, true)) and not lower:find("justin", 1, true) then
+      return "mini"
+    end
+    if lower:find("macbook-pro", 1, true) or lower:find("mbp", 1, true) then
+      return "mbp"
+    end
+    local clean = lower:gsub("[^a-z0-9_-]", "")
+    if clean ~= "" then
+      return clean
     end
   end
   return "rex"
@@ -103,7 +127,8 @@ local function find_notifier()
   return nil, nil
 end
 
-local HOSTNAME = detect_hostname()
+local HOSTNAME = detect_host_tag()
+local HOST_PREFIX = "[" .. HOSTNAME .. "] "
 local NOTIFIER_KIND, NOTIFIER_BIN = find_notifier()
 
 local session_labels = {}
@@ -151,6 +176,18 @@ local function short_dir_name(dir)
   return trimmed:match("([^/]+)$") or "/"
 end
 
+local function is_unprefixed_auto_label(block_id, current)
+  local dir = short_dir_name(block_cwd[block_id])
+  if dir and current == dir then
+    return true
+  end
+  local app, suffix = current:match("^([%w_%-]+)@(.+)$")
+  if app and LABELED_APPS[app] and suffix ~= "" then
+    return true
+  end
+  return false
+end
+
 local function is_default_or_auto_label(block_id, current)
   if not current or current == "" or current == "shell" then
     return true
@@ -159,6 +196,12 @@ local function is_default_or_auto_label(block_id, current)
     return true
   end
   if auto_labels[block_id] and current == auto_labels[block_id] then
+    return true
+  end
+  if current:sub(1, #HOST_PREFIX) == HOST_PREFIX then
+    return true
+  end
+  if is_unprefixed_auto_label(block_id, current) then
     return true
   end
   return false
@@ -171,7 +214,8 @@ local function maybe_update_label(session_id, block_id, known_label)
     return
   end
   local app = block_app[block_id]
-  local desired = (app and LABELED_APPS[app]) and (app .. "@" .. dir) or dir
+  local base = (app and LABELED_APPS[app]) and (app .. "@" .. dir) or dir
+  local desired = HOST_PREFIX .. base
 
   if known_label == nil and auto_labels[block_id] == desired then
     return

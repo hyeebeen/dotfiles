@@ -99,6 +99,7 @@ git_include = git_include.replace("\\", "\\\\").replace('"', '\\"')
 git_include = git_include.replace("\n", "\\n").replace("\t", "\\t")
 include(home / ".gitconfig", "git", f'[include]\n\tpath = "{git_include}"', prepend=True)
 include(home / ".zshenv", "zshenv", shell_source("zsh/zshenv-agent-path.zsh"))
+include(home / ".zshrc", "zshrc", shell_source("zsh/zshrc-host-badge.zsh"))
 
 ignore = home / ".ignore"
 original_ignore = read(ignore)

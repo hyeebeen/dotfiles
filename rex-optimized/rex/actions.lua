@@ -74,15 +74,66 @@ local function resolve_block_info(block_id)
   return cwd, app
 end
 
+local cached_host_tag = nil
+
+local function detect_host_tag()
+  if cached_host_tag then
+    return cached_host_tag
+  end
+  local override = os.getenv("REX_HOST_TAG")
+  if type(override) == "string" and override ~= "" then
+    cached_host_tag = override
+    return cached_host_tag
+  end
+  local raw
+  local r = rex.exec({ "/usr/sbin/scutil", "--get", "LocalHostName" }, { timeout = 2 })
+  if r and r.ok and r.stdout then
+    raw = r.stdout:gsub("%s+", "")
+  end
+  if not raw or raw == "" then
+    local h = rex.exec({ "hostname", "-s" }, { timeout = 2 })
+    if h and h.ok and h.stdout then
+      raw = h.stdout:gsub("%s+", "")
+    end
+  end
+  if type(raw) == "string" and raw ~= "" then
+    local lower = raw:lower()
+    if lower:find("studio", 1, true) then
+      cached_host_tag = "studio"
+      return cached_host_tag
+    end
+    if (lower:find("mac-mini", 1, true) or lower:find("macmini", 1, true)) and not lower:find("justin", 1, true) then
+      cached_host_tag = "mini"
+      return cached_host_tag
+    end
+    if lower:find("macbook-pro", 1, true) or lower:find("mbp", 1, true) then
+      cached_host_tag = "mbp"
+      return cached_host_tag
+    end
+    local clean = lower:gsub("[^a-z0-9_-]", "")
+    if clean ~= "" then
+      cached_host_tag = clean
+      return cached_host_tag
+    end
+  end
+  cached_host_tag = "rex"
+  return cached_host_tag
+end
+
+local function format_host_prefix()
+  return "[" .. detect_host_tag() .. "] "
+end
+
 local function format_pane_label(cwd, app)
   local dir = short_dir_name(cwd)
   if not dir then
     return nil
   end
+  local prefix = format_host_prefix()
   if app and LABELED_APPS[app] then
-    return app .. "@" .. dir
+    return prefix .. app .. "@" .. dir
   end
-  return dir
+  return prefix .. dir
 end
 
 local SCAN_PROJECTS_PY = [[
@@ -927,7 +978,7 @@ rex.action({
 rex.action({
   name = "label_from_cwd",
   title = "Pane: Label All From Directory",
-  description = "Rename every pane in the current session to <app>@<dir> or <dir>",
+  description = "Rename every pane in the current session to [<host>] <app>@<dir> or [<host>] <dir>",
   category = "Workspace",
   keywords = "label rename pane directory cwd",
   run = function()
