@@ -25,7 +25,7 @@ require_allowed_host
 OPT_DIR="${REPO_DIR}/rex-optimized"
 SRC_REX="${OPT_DIR}/rex"
 SRC_RXS="${OPT_DIR}/bin/rxs"
-SRC_AGY_SL="${REPO_DIR}/reference/.gemini/antigravity-cli/statusline.py"
+SRC_AGY_SL="${OPT_DIR}/agy/statusline.py"
 SRC_AGY_TL="${REPO_DIR}/reference/.gemini/antigravity-cli/title.py"
 SRC_AMP_PL="${REPO_DIR}/reference/.config/amp/plugins/rex-resume.ts"
 
